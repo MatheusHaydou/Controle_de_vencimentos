@@ -15,6 +15,7 @@ def test_criar_produtos():
     assert response.json()  == {"nome": "Aluguel", "categoria": "boleto", "vencto": "2026-12-25"}
 
 def test_listar_produtos():
+    response = c.post("/produtos/", json=dados)
     response = c.get("/produtos/")
     assert response.status_code == 200
     assert response.json()
