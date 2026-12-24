@@ -13,6 +13,10 @@ dados = {"nome": "Aluguel", "categoria": "boleto", "vencto": "2026-12-25"}
 def limpar_lista():
     bd_memoria.clear()
 
+@pytest.fixture()
+def item_criado(limpar_lista):
+    response = c.post("/produtos/", json=dados)
+    assert response.status_code == 200
 
 def test_criar_produtos():
     response = c.post("/produtos/", json=dados)
@@ -38,9 +42,7 @@ def test_dados_invalidos(dados_ruins):
     assert response.status_code == 422
     assert response.json()
 
-def test_vencimentos_dentro_da_janela():
-    response = c.post("/produtos/", json=dados)
-
+def test_vencimentos_dentro_da_janela(item_criado):
     janela={"inicio":"2026-12-20", "fim":"2026-12-31"}
     response = c.get("/vencimentos/", params=janela)
     assert response.status_code == 200
@@ -53,3 +55,25 @@ def test_vencimentos_invertidos():
     response = c.get("/vencimentos/", params=janela)
     assert response.status_code == 400
     assert response.json() == {"detail": "A data final deve ser maior ou igual à inicial."}
+
+def test_fora_da_janela(item_criado):
+    janela = {"inicio": "2027-01-01", "fim": "2027-01-10"}
+    response = c.get("/vencimentos/", params= janela)
+    assert response.status_code == 200
+    assert response.json() == []
+
+def test_item_no_inicio(item_criado):
+    janela={"inicio":"2026-12-25", "fim":"2026-12-31"}
+    response = c.get("/vencimentos/", params=janela)
+    assert response.status_code == 200
+    assert response.json() == [{"nome": "Aluguel",
+                                "vencto": "2026-12-25",
+                                "dias_faltando": 0}]
+
+def test_item_no_fim(item_criado):
+    janela={"inicio":"2026-12-20", "fim":"2026-12-25"}
+    response = c.get("/vencimentos/", params=janela)
+    assert response.status_code == 200
+    assert response.json() == [{"nome": "Aluguel",
+                                "vencto": "2026-12-25",
+                                "dias_faltando": 5}]
