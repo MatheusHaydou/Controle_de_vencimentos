@@ -1,0 +1,17 @@
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, Session
+from datetime import date
+
+engine = create_engine("sqlite:///vencimentos.db")
+
+class Base(DeclarativeBase):
+    pass
+
+class ProdutoDB(Base):
+    __tablename__ = "produtos"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nome: Mapped[str]
+    categoria: Mapped[str]
+    vencto: Mapped[date]
+
+Base.metadata.create_all(engine)
