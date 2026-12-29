@@ -4,6 +4,7 @@ from datetime import date
 
 engine = create_engine("sqlite:///vencimentos.db")
 
+
 class Base(DeclarativeBase):
     pass
 
@@ -15,3 +16,7 @@ class ProdutoDB(Base):
     vencto: Mapped[date]
 
 Base.metadata.create_all(engine)
+
+def get_sessao():
+    with Session(engine) as sessao:
+        yield sessao

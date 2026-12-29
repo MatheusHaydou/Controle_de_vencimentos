@@ -1,28 +1,36 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from produtos import Produto
 from datetime import date
+from sqlalchemy.orm import Session
+from sqlalchemy import select, func
+from banco import ProdutoDB, get_sessao
 
 
 app = FastAPI()
 
-bd_memoria : list[Produto] = []
 
 @app.post("/produtos/")
-async def criar_produto(produto: Produto):
-    bd_memoria.append(produto)
+async def criar_produto(produto: Produto, sessao: Session = Depends(get_sessao)):
+    sessao.add(ProdutoDB(nome= produto.nome, categoria= produto.categoria,vencto= produto.vencto))
+    sessao.commit()
     return produto
 
 @app.get("/produtos/")
-async def listar_produto():
-    return bd_memoria
+async def listar_produto(sessao: Session = Depends(get_sessao)):
+    produtos = sessao.scalars(select(ProdutoDB)).all()
+    return produtos
+    
+
+
 
 @app.get("/vencimentos/")
-async def vencimentos(inicio: date, fim: date):
+async def vencimentos(inicio: date, fim: date, sessao: Session = Depends(get_sessao)):
     proximos = []
     if fim < inicio:
         raise HTTPException(status_code=400, detail="A data final deve ser maior ou igual à inicial.")
-    
-    for produto in bd_memoria:
+
+    produtos_db = sessao.scalars(select(ProdutoDB)).all()
+    for produto in produtos_db:
         if (inicio<=produto.vencto<=fim):
 
             diferenca = (produto.vencto-inicio).days
@@ -32,8 +40,9 @@ async def vencimentos(inicio: date, fim: date):
             "vencto": produto.vencto,
             "dias_faltando": diferenca
         })
-
+            
     
     return proximos
     
-    
+
+

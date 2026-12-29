@@ -1,20 +1,37 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from main import app, bd_memoria
+from main import app
 from produtos import Produto
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+from banco import Base, ProdutoDB, get_sessao
+from sqlalchemy.pool import StaticPool
 import pytest
 
+engine_teste = create_engine(
+    "sqlite:///:memory:",
+    connect_args={"check_same_thread": False},
+    poolclass=StaticPool)
+
+Base.metadata.create_all(engine_teste)
+
+def get_sessao_teste():
+    with Session(engine_teste) as sessao:
+        yield sessao
+
+app.dependency_overrides[get_sessao] = get_sessao_teste
 c = TestClient(app)
 
 dados = {"nome": "Aluguel", "categoria": "boleto", "vencto": "2026-12-25"}
 
-
 @pytest.fixture(autouse=True)
-def limpar_lista():
-    bd_memoria.clear()
+def banco_limpo():
+    Base.metadata.create_all(engine_teste)
+    yield
+    Base.metadata.drop_all(engine_teste)
 
 @pytest.fixture()
-def item_criado(limpar_lista):
+def item_criado(banco_limpo):
     response = c.post("/produtos/", json=dados)
     assert response.status_code == 200
 
