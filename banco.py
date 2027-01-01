@@ -1,9 +1,12 @@
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, Session
 from datetime import date
+from dotenv import load_dotenv
+import os
 
-engine = create_engine("sqlite:///vencimentos.db")
-
+load_dotenv()
+url = os.getenv("conexao", "sqlite:///vencimentos.db")
+engine = create_engine(url)
 
 class Base(DeclarativeBase):
     pass
